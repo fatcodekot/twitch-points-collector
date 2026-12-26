@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Twitch Points Collector</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <header class="header">
+    <div class="app-icon" aria-hidden="true">
+      <img class="app-logo" src="icons/icon48.png" alt="" width="24" height="24">
+      <span class="app-gift">🎁</span>
+    </div>
+    <div class="title-wrap">
+      <h1 class="title">Twitch Points Collector</h1>
+      <p class="subtitle">Бонусы · Чат · Задержка · Превью</p>
+    </div>
+    <button class="icon-btn" id="settingsBtn" type="button" title="К настройкам" aria-label="Перейти к настройкам">⚙</button>
+    <button class="icon-btn" id="holidayQuickBtn" type="button" title="Новогоднее оформление" aria-label="Переключить новогоднее оформление" aria-pressed="false">❄</button>
+  </header>
+
+  <div class="garland" aria-hidden="true">
+    <span class="bulb" style="--c:#F5C451"></span>
+    <span class="bulb" style="--c:#D9383A"></span>
+    <span class="bulb" style="--c:#34D399"></span>
+    <span class="bulb" style="--c:#60A5FA"></span>
+    <span class="bulb" style="--c:#F5C451"></span>
+    <span class="bulb" style="--c:#D9383A"></span>
+    <span class="bulb" style="--c:#34D399"></span>
+    <span class="bulb" style="--c:#F5C451"></span>
+    <span class="bulb" style="--c:#60A5FA"></span>
+    <span class="bulb" style="--c:#D9383A"></span>
+    <span class="bulb" style="--c:#F5C451"></span>
+    <span class="bulb" style="--c:#34D399"></span>
+  </div>
+
+  <div class="holiday-strip" id="holidayBanner" hidden>
+    <span>🎄 С наступающим Новым годом!</span>
+    <button class="snow-toggle" id="snowToggle" type="button" title="Показывать или скрывать снег" aria-pressed="true">Снег: Вкл</button>
+  </div>
+
+  <main class="content" id="content">
+    <section class="card hero toggle-row">
+      <label class="row" for="enabled">
+        <span class="row-icon" aria-hidden="true">★</span>
+        <span class="row-text">
+          <span class="row-title">Автосбор бонусов</span>
+          <span class="row-desc" id="toggleState">Включён · собирает каждые 15 мин</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="enabled" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+      <div class="last-bonus is-empty" id="heroLastBonus">
+        <span class="dot-live" aria-hidden="true"></span>
+        <span id="heroLastClaim">Последний бонус: —</span>
+      </div>
+    </section>
+
+    <section class="card twitch-action status-card" id="statusCard" data-state="loading" aria-live="polite">
+      <span class="row-icon twitch status-icon" aria-hidden="true">▶<span class="status-dot"></span></span>
+      <div class="row-text">
+        <div class="row-title" id="statusTitle">Проверяем вкладку…</div>
+        <div class="row-desc" id="statusSub"></div>
+      </div>
+    </section>
+
+    <div class="section-label" id="settingsSection"><span class="section-mark" aria-hidden="true">❄</span>Аналитика и задержка</div>
+    <section class="card settings" aria-label="Аналитика и задержка">
+      <label class="row option-row" for="viewersEnabled">
+        <span class="row-icon" aria-hidden="true">👥</span>
+        <span class="row-text">
+          <span class="row-title">Реальные зрители
+            <span class="info-wrap" tabindex="0" role="button" aria-label="Подробнее о реальных зрителях">
+              <span class="info-btn" aria-hidden="true">i</span>
+              <span class="tooltip" role="tooltip">Показывает рядом с официальным числом зрителей, сколько людей реально подключено к чату канала.</span>
+            </span>
+          </span>
+          <span class="row-desc">Показывать рядом с официальным числом</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="viewersEnabled" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <section class="live-metrics" id="liveMetrics" hidden aria-label="Показатели трансляции">
+        <div class="metric">
+          <span class="metric-label">В чате</span>
+          <span class="metric-value" id="metricChatters">—</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Задержка</span>
+          <span class="metric-value" id="metricLatency">—</span>
+        </div>
+      </section>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <label class="row option-row" for="latencyEnabled">
+        <span class="row-icon" aria-hidden="true">⏱</span>
+        <span class="row-text">
+          <span class="row-title">Задержка в чате
+            <span class="info-wrap" tabindex="0" role="button" aria-label="Подробнее о задержке">
+              <span class="info-btn" aria-hidden="true">i</span>
+              <span class="tooltip" role="tooltip">Показывает задержку трансляции в шапке чата. Клик по значению перематывает к прямой трансляции.</span>
+            </span>
+          </span>
+          <span class="row-desc">Показывать задержку в шапке чата</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="latencyEnabled" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <label class="row option-row option-sub-row" id="latencyAutoRow" for="latencyAuto" title="Плавно ускоряет видео, когда задержка растёт, и возвращает обычную скорость, когда вы догнали live.">
+        <span class="row-icon" aria-hidden="true">⏩</span>
+        <span class="row-text">
+          <span class="row-title">Сокращать задержку</span>
+          <span class="row-desc">Плавно ускорять видео, чтобы догнать live</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="latencyAuto" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+    </section>
+
+    <div class="section-label"><span class="section-mark" aria-hidden="true">❄</span>Чат и оформление</div>
+    <section class="card settings" aria-label="Чат и оформление">
+      <label class="row option-row" for="firstMessageEnabled">
+        <span class="row-icon" aria-hidden="true">💬</span>
+        <span class="row-text">
+          <span class="row-title">Первые сообщения</span>
+          <span class="row-desc">Подсвечивать первое сообщение в чате</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="firstMessageEnabled" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <label class="row option-row" for="previewEnabled">
+        <span class="row-icon" aria-hidden="true">📺</span>
+        <span class="row-text">
+          <span class="row-title">Превью каналов</span>
+          <span class="row-desc">Карточка канала при наведении в панели</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="previewEnabled" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <label class="row option-row" for="holidayEnabled">
+        <span class="row-icon" aria-hidden="true">🎄</span>
+        <span class="row-text">
+          <span class="row-title">Новогоднее оформление</span>
+          <span class="row-desc">Снег, гирлянда и зимняя тема</span>
+        </span>
+        <span class="switch">
+          <input type="checkbox" id="holidayEnabled" checked>
+          <span class="slider"></span>
+        </span>
+      </label>
+    </section>
+
+    <div class="section-label"><span class="section-mark" aria-hidden="true">❄</span>Статистика</div>
+    <section class="card stats" aria-label="Статистика">
+      <div class="stat">
+        <div class="stat-value" id="statToday">0</div>
+        <div class="stat-label">сегодня</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statTotal">0</div>
+        <div class="stat-label">всего</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="statChannels">0</div>
+        <div class="stat-label">каналов</div>
+      </div>
+    </section>
+
+    <div class="section-label"><span class="section-mark" aria-hidden="true">❄</span>Собрано по каналам</div>
+    <section class="card channels" aria-label="Собрано по каналам">
+      <ul class="channel-list" id="channelList" hidden></ul>
+      <p class="empty" id="channelEmpty">Пока пусто. Здесь появится, сколько бонусов собрано на каждом канале.</p>
+    </section>
+
+    <div class="section-label"><span class="section-mark" aria-hidden="true">❄</span>Последние бонусы</div>
+    <section class="card activity" aria-label="Последние бонусы">
+      <ul class="log" id="log" hidden></ul>
+      <p class="empty" id="logEmpty">Пока пусто. Как только появится бонус — заберём его автоматически.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="lastClaim">Последний бонус: —</span>
+    <span class="ver" id="version"></span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>
